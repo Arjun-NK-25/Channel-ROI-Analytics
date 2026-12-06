@@ -36,6 +36,10 @@ A performance-marketing team spreads budget across 8 channels, but the CRM tags 
 
 ![Markov channel graph](images/markov_channel_graph.png)
 
+**The Shapley coalition game** — v(S) is the revenue from converting journeys that touch **only** channels in S, evaluated for all 256 coalitions. Each channel's Shapley value is its average marginal revenue across every possible joining order; the eight values sum exactly to the full $2,497,260 (efficiency axiom). The heatmap shows *where* each channel earns credit: the size of coalition it joins when it adds the most revenue.
+
+![Shapley coalition diagram](images/shapley_coalition_diagram.png)
+
 **Six-model attribution showdown** — how much does the last-touch status quo misallocate credit across channels?
 
 ![Six-model attribution showdown](images/six_model_attribution_showdown.png)
