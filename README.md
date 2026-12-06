@@ -32,6 +32,10 @@ A performance-marketing team spreads budget across 8 channels, but the CRM tags 
 
 ## Charts
 
+**The Markov channel graph** — every journey is a path through this first-order absorbing chain (START → channels → CONV / NULL, base conversion probability **0.30**). A channel's attributed credit is its *removal effect*: the drop in total conversion probability if that channel were deleted from the graph. Note how upper-funnel channels (Display 19%, Paid Social 17%) dominate entry, while closers (Paid Search, Direct, ~10% conversion) dominate exits.
+
+![Markov channel graph](images/markov_channel_graph.png)
+
 **Six-model attribution showdown** — how much does the last-touch status quo misallocate credit across channels?
 
 ![Six-model attribution showdown](images/six_model_attribution_showdown.png)
