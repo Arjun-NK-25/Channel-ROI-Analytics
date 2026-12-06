@@ -30,6 +30,16 @@ A performance-marketing team spreads budget across 8 channels, but the CRM tags 
 * Markov removal effects and Shapley values tell a consistent story that is materially different from both first- and last-touch heuristics.
 * Journey length correlates positively with conversion rate (1-touch journeys convert at ~19%; 8+ touch journeys at ~40%+), evidencing real cross-channel nurture effects.
 
+## Charts
+
+**Six-model attribution showdown** — how much does the last-touch status quo misallocate credit across channels?
+
+![Six-model attribution showdown](images/six_model_attribution_showdown.png)
+
+**Marginal CAC by channel (Markov-calibrated)** — the budget reallocation moves spend toward the lowest curve.
+
+![Marginal CAC by channel](images/marginal_cac_budget_reallocation.png)
+
 ## Tech Stack
 
 * Databricks notebooks · Spark SQL · PySpark · NumPy · pandas · Matplotlib · Unity Catalog (`marketing_attribution` schema)
@@ -44,3 +54,4 @@ A performance-marketing team spreads budget across 8 channels, but the CRM tags 
 
 * `Marketing_Attribution_Channel_ROI_Markov_Shapley.ipynb` — the complete project notebook
 * `requirements.txt` — Python dependencies
+* `images/` — key charts exported from the notebook
