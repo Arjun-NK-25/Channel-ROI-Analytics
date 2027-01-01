@@ -1,0 +1,2977 @@
+{
+  "datasets": [
+    {
+      "name": "d_channel",
+      "displayName": "Channel Performance",
+      "queryLines": [
+        "SELECT * FROM marketing_analytics.channel_performance"
+      ]
+    },
+    {
+      "name": "d_monthly",
+      "displayName": "Monthly Performance",
+      "queryLines": [
+        "SELECT * FROM marketing_analytics.monthly_performance"
+      ]
+    },
+    {
+      "name": "d_markov",
+      "displayName": "Markov Attribution",
+      "queryLines": [
+        "SELECT * FROM marketing_analytics.markov_attribution"
+      ]
+    },
+    {
+      "name": "d_funnel",
+      "displayName": "Funnel by Journey Length",
+      "queryLines": [
+        "SELECT * FROM marketing_analytics.funnel_by_journey_length"
+      ]
+    },
+    {
+      "name": "d_abstats",
+      "displayName": "A/B Test Statistics",
+      "queryLines": [
+        "SELECT * FROM marketing_analytics.ab_test_statistics"
+      ]
+    },
+    {
+      "name": "d_media_trend",
+      "displayName": "Channel Media Trends",
+      "config": {
+        "source": "workspace.marketing_attribution.channel_spend",
+        "measures": [
+          {
+            "name": "total_spend",
+            "expr": "SUM(spend)"
+          },
+          {
+            "name": "total_impressions",
+            "expr": "SUM(impressions)"
+          },
+          {
+            "name": "total_clicks",
+            "expr": "SUM(clicks)"
+          },
+          {
+            "name": "ctr",
+            "expr": "SUM(clicks) / SUM(impressions)"
+          },
+          {
+            "name": "cpc",
+            "expr": "SUM(spend) / SUM(clicks)"
+          }
+        ],
+        "version": "1.1",
+        "comment": "Monthly media spend, impressions, and clicks by channel with derived efficiency metrics (CTR, CPC)",
+        "dimensions": [
+          {
+            "name": "channel",
+            "expr": "channel"
+          },
+          {
+            "name": "month",
+            "expr": "month"
+          }
+        ]
+      }
+    },
+    {
+      "name": "d_conv_trend",
+      "displayName": "Conversion Revenue Trends",
+      "config": {
+        "source": "workspace.marketing_attribution.marketing_conversions",
+        "measures": [
+          {
+            "name": "total_revenue",
+            "expr": "SUM(revenue)"
+          },
+          {
+            "name": "orders",
+            "expr": "COUNT(order_id)"
+          },
+          {
+            "name": "avg_order_value",
+            "expr": "SUM(revenue) / COUNT(order_id)"
+          }
+        ],
+        "version": "1.1",
+        "comment": "Conversion events with revenue, order counts, and average order value for trend analysis",
+        "dimensions": [
+          {
+            "name": "conversion_date",
+            "expr": "conversion_date"
+          }
+        ]
+      }
+    },
+    {
+      "name": "d_touch_log",
+      "displayName": "Touchpoint Log (Raw)",
+      "queryLines": [
+        "SELECT\n",
+        "  touchpoint_id,\n",
+        "  user_id,\n",
+        "  channel,\n",
+        "  campaign_id,\n",
+        "  touch_date,\n",
+        "  cost\n",
+        "FROM\n",
+        "  marketing_attribution.marketing_touchpoints\n",
+        "ORDER BY\n",
+        "  touchpoint_id"
+      ]
+    },
+    {
+      "name": "d_touchpoints",
+      "displayName": "User Journey Touchpoints",
+      "config": {
+        "source": "workspace.marketing_attribution.marketing_touchpoints",
+        "measures": [
+          {
+            "name": "touch_count",
+            "expr": "COUNT(1)"
+          },
+          {
+            "name": "distinct_users",
+            "expr": "COUNT(DISTINCT user_id)"
+          },
+          {
+            "name": "distinct_campaigns",
+            "expr": "COUNT(DISTINCT campaign_id)"
+          },
+          {
+            "name": "total_cost",
+            "expr": "SUM(cost)"
+          }
+        ],
+        "version": "1.1",
+        "comment": "Granular marketing touchpoints (214K rows) with channel, campaign, touch date, and cost measures",
+        "dimensions": [
+          {
+            "name": "touchpoint_id",
+            "expr": "touchpoint_id"
+          },
+          {
+            "name": "user_id",
+            "expr": "user_id"
+          },
+          {
+            "name": "channel",
+            "expr": "channel"
+          },
+          {
+            "name": "campaign_id",
+            "expr": "campaign_id"
+          },
+          {
+            "name": "touch_date",
+            "expr": "touch_date"
+          }
+        ]
+      }
+    }
+  ],
+  "pages": [
+    {
+      "name": "p_channels",
+      "displayName": "Channel Performance",
+      "layout": [
+        {
+          "widget": {
+            "name": "w_spend",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "d_channel",
+                  "fields": [
+                    {
+                      "name": "spend",
+                      "expression": "SUM(`total_spend`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "frame": {
+                "title": "Total Media Spend (12 mo)",
+                "showTitle": true
+              },
+              "encodings": {
+                "value": {
+                  "fieldName": "spend",
+                  "displayName": "Spend",
+                  "format": {
+                    "type": "number-currency",
+                    "currencyCode": "USD",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 0
+                    }
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "w_revenue",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "d_markov",
+                  "fields": [
+                    {
+                      "name": "revenue",
+                      "expression": "SUM(`attributed_revenue`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "frame": {
+                "title": "Attributed Revenue",
+                "showTitle": true
+              },
+              "encodings": {
+                "value": {
+                  "fieldName": "revenue",
+                  "displayName": "Revenue",
+                  "format": {
+                    "type": "number-currency",
+                    "currencyCode": "USD",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 0
+                    }
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 0,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "w_roas",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "d_monthly",
+                  "fields": [
+                    {
+                      "name": "roas",
+                      "expression": "SUM(`revenue`)/SUM(`spend`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "frame": {
+                "title": "Blended ROAS",
+                "showTitle": true
+              },
+              "encodings": {
+                "value": {
+                  "fieldName": "roas",
+                  "displayName": "ROAS",
+                  "format": {
+                    "type": "number-plain",
+                    "abbreviation": "none",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 2
+                    }
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 0,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "w_convrate",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "d_funnel",
+                  "fields": [
+                    {
+                      "name": "conv_rate",
+                      "expression": "SUM(`converters`)/SUM(`users`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "frame": {
+                "title": "Journey Conversion Rate",
+                "showTitle": true
+              },
+              "encodings": {
+                "value": {
+                  "fieldName": "conv_rate",
+                  "displayName": "Conversion Rate",
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 9,
+            "y": 0,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "w_channel_bar",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "d_channel",
+                  "fields": [
+                    {
+                      "name": "channel",
+                      "expression": "`channel`"
+                    },
+                    {
+                      "name": "conv_rate",
+                      "expression": "SUM(`conv_rate_pct`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "frame": {
+                "title": "User Conversion Rate by Channel (Any-Touch Assisted)",
+                "showTitle": true
+              },
+              "encodings": {
+                "x": {
+                  "fieldName": "channel",
+                  "displayName": "Channel",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "measure-reversed",
+                      "measure": {
+                        "fieldName": "conv_rate"
+                      }
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "conv_rate",
+                  "displayName": "Conv Rate %",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 3,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "w_monthly_line",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "d_monthly",
+                  "fields": [
+                    {
+                      "name": "month",
+                      "expression": "DATE_TRUNC('MONTH', `month`)"
+                    },
+                    {
+                      "name": "revenue",
+                      "expression": "SUM(`revenue`)"
+                    },
+                    {
+                      "name": "spend",
+                      "expression": "SUM(`spend`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "frame": {
+                "title": "Monthly Revenue vs Spend",
+                "showTitle": true
+              },
+              "encodings": {
+                "x": {
+                  "fieldName": "month",
+                  "displayName": "Month",
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "fields": [
+                    {
+                      "fieldName": "revenue",
+                      "displayName": "Revenue"
+                    },
+                    {
+                      "fieldName": "spend",
+                      "displayName": "Spend"
+                    }
+                  ]
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 3,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "w_markov_bar",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "d_markov",
+                  "fields": [
+                    {
+                      "name": "channel",
+                      "expression": "`channel`"
+                    },
+                    {
+                      "name": "revenue",
+                      "expression": "SUM(`attributed_revenue`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "frame": {
+                "title": "Markov-Attributed Revenue by Channel",
+                "showTitle": true
+              },
+              "encodings": {
+                "x": {
+                  "fieldName": "channel",
+                  "displayName": "Channel",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "measure-reversed",
+                      "measure": {
+                        "fieldName": "revenue"
+                      }
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "revenue",
+                  "displayName": "Attributed Revenue",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 9,
+            "width": 6,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "w_channel_table",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "d_channel",
+                  "fields": [
+                    {
+                      "name": "channel",
+                      "expression": "`channel`"
+                    },
+                    {
+                      "name": "touches",
+                      "expression": "SUM(`touches`)"
+                    },
+                    {
+                      "name": "users",
+                      "expression": "SUM(`users`)"
+                    },
+                    {
+                      "name": "conv_rate_pct",
+                      "expression": "SUM(`conv_rate_pct`)"
+                    },
+                    {
+                      "name": "last_touch_conversions",
+                      "expression": "SUM(`last_touch_conversions`)"
+                    },
+                    {
+                      "name": "total_spend",
+                      "expression": "SUM(`total_spend`)"
+                    },
+                    {
+                      "name": "cpa_last_touch",
+                      "expression": "SUM(`cpa_last_touch`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "frame": {
+                "title": "Channel Scorecard",
+                "showTitle": true
+              },
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "channel",
+                    "displayName": "Channel"
+                  },
+                  {
+                    "fieldName": "touches",
+                    "displayName": "Touches"
+                  },
+                  {
+                    "fieldName": "users",
+                    "displayName": "Users"
+                  },
+                  {
+                    "fieldName": "conv_rate_pct",
+                    "displayName": "Conv %"
+                  },
+                  {
+                    "fieldName": "last_touch_conversions",
+                    "displayName": "Last-Touch Conv"
+                  },
+                  {
+                    "fieldName": "total_spend",
+                    "displayName": "Spend"
+                  },
+                  {
+                    "fieldName": "cpa_last_touch",
+                    "displayName": "CPA (Last-Touch)"
+                  }
+                ]
+              },
+              "rowsPerPage": 10,
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 9,
+            "width": 6,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "w_eff_scatter",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "d_channel",
+                  "fields": [
+                    {
+                      "name": "channel",
+                      "expression": "`channel`"
+                    },
+                    {
+                      "name": "sum(total_spend)",
+                      "expression": "SUM(`total_spend`)"
+                    },
+                    {
+                      "name": "sum(revenue_any_touch)",
+                      "expression": "SUM(`revenue_any_touch`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Channel Efficiency: Spend vs Any-Touch Revenue"
+              },
+              "version": 3,
+              "widgetType": "scatter",
+              "encodings": {
+                "x": {
+                  "fieldName": "sum(total_spend)",
+                  "format": {
+                    "abbreviation": "compact",
+                    "currencyCode": "USD",
+                    "decimalPlaces": {
+                      "places": 0,
+                      "type": "max"
+                    },
+                    "type": "number-currency"
+                  },
+                  "displayName": "Spend",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "y": {
+                  "fieldName": "sum(revenue_any_touch)",
+                  "format": {
+                    "abbreviation": "compact",
+                    "currencyCode": "USD",
+                    "decimalPlaces": {
+                      "places": 0,
+                      "type": "max"
+                    },
+                    "type": "number-currency"
+                  },
+                  "displayName": "Any-Touch Revenue",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "channel",
+                  "displayName": "Channel",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 14,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "w_roas_trend",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "d_monthly",
+                  "fields": [
+                    {
+                      "name": "monthly(month)",
+                      "expression": "DATE_TRUNC(\"MONTH\", `month`)"
+                    },
+                    {
+                      "name": "sum(roas)",
+                      "expression": "SUM(`roas`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Monthly ROAS Trend"
+              },
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "monthly(month)",
+                  "displayName": "Month",
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "fieldName": "sum(roas)",
+                  "format": {
+                    "abbreviation": "none",
+                    "decimalPlaces": {
+                      "places": 2,
+                      "type": "max"
+                    },
+                    "type": "number-plain"
+                  },
+                  "displayName": "ROAS",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 14,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "data_disclaimer_footer",
+            "multilineTextboxSpec": {
+              "lines": [
+                "Simulated data for portfolio demonstration - not real business data."
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 20,
+            "width": 12,
+            "height": 1
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    },
+    {
+      "name": "p_experiments",
+      "displayName": "Attribution & Experiments",
+      "layout": [
+        {
+          "widget": {
+            "name": "w_share_grouped",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "d_markov",
+                  "fields": [
+                    {
+                      "name": "channel",
+                      "expression": "`channel`"
+                    },
+                    {
+                      "name": "markov_share",
+                      "expression": "SUM(`attribution_share_pct`)"
+                    },
+                    {
+                      "name": "last_touch_share",
+                      "expression": "SUM(`last_touch_share_pct`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "frame": {
+                "title": "Markov vs Last-Touch Attribution Share",
+                "showTitle": true
+              },
+              "encodings": {
+                "x": {
+                  "fieldName": "channel",
+                  "displayName": "Channel",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "measure-reversed",
+                      "measure": {
+                        "fieldName": "markov_share"
+                      }
+                    }
+                  }
+                },
+                "y": {
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "fields": [
+                    {
+                      "fieldName": "markov_share",
+                      "displayName": "Markov Share %"
+                    },
+                    {
+                      "fieldName": "last_touch_share",
+                      "displayName": "Last-Touch %"
+                    }
+                  ]
+                }
+              },
+              "mark": {
+                "layout": "group"
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "w_shift_bar",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "d_markov",
+                  "fields": [
+                    {
+                      "name": "channel",
+                      "expression": "`channel`"
+                    },
+                    {
+                      "name": "shift",
+                      "expression": "SUM(`share_shift_vs_last_touch_pp`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "frame": {
+                "title": "Attribution Share Shift vs Last-Touch (pp)",
+                "showTitle": true
+              },
+              "encodings": {
+                "x": {
+                  "fieldName": "channel",
+                  "displayName": "Channel",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "measure-reversed",
+                      "measure": {
+                        "fieldName": "shift"
+                      }
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "shift",
+                  "displayName": "Share Shift (pp)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 0,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "w_funnel_bar",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "d_funnel",
+                  "fields": [
+                    {
+                      "name": "journey_len",
+                      "expression": "`journey_len`"
+                    },
+                    {
+                      "name": "conv_rate",
+                      "expression": "SUM(`conv_rate_pct`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "frame": {
+                "title": "Conversion Rate by Journey Length (Touches)",
+                "showTitle": true
+              },
+              "encodings": {
+                "x": {
+                  "fieldName": "journey_len",
+                  "displayName": "Journey Length (touches)",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "natural-order"
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "conv_rate",
+                  "displayName": "Conv Rate %",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 6,
+            "width": 6,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "w_ab_table",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "d_abstats",
+                  "fields": [
+                    {
+                      "name": "metric",
+                      "expression": "`metric`"
+                    },
+                    {
+                      "name": "value",
+                      "expression": "`value`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "frame": {
+                "title": "A/B Test — Landing Page Redesign (12,000 sessions/variant)",
+                "showTitle": true
+              },
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "metric",
+                    "displayName": "Metric"
+                  },
+                  {
+                    "fieldName": "value",
+                    "displayName": "Value"
+                  }
+                ]
+              },
+              "rowsPerPage": 10,
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 6,
+            "width": 6,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "w_removal_bar",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "d_markov",
+                  "fields": [
+                    {
+                      "name": "channel",
+                      "expression": "`channel`"
+                    },
+                    {
+                      "name": "sum(removal_effect)",
+                      "expression": "SUM(`removal_effect`)"
+                    }
+                  ],
+                  "disaggregated": false,
+                  "orders": [
+                    {
+                      "direction": "DESC",
+                      "expression": "SUM(`removal_effect`)"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Markov Removal Effect by Channel"
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "channel",
+                  "displayName": "Channel",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "measure-reversed",
+                      "measure": {
+                        "fieldName": "sum(removal_effect)"
+                      }
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "sum(removal_effect)",
+                  "format": {
+                    "abbreviation": "none",
+                    "decimalPlaces": {
+                      "places": 2,
+                      "type": "max"
+                    },
+                    "type": "number-plain"
+                  },
+                  "displayName": "Removal Effect",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 13,
+            "width": 12,
+            "height": 5
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    },
+    {
+      "name": "p_trends",
+      "displayName": "Media Spend & Revenue Trends",
+      "layout": [
+        {
+          "widget": {
+            "name": "w_t_spend",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "d_media_trend",
+                  "fields": [
+                    {
+                      "name": "measure(total_spend)",
+                      "expression": "MEASURE(`total_spend`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Total Media Spend (18 mo)"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(total_spend)",
+                  "format": {
+                    "abbreviation": "compact",
+                    "currencyCode": "USD",
+                    "decimalPlaces": {
+                      "places": 0,
+                      "type": "max"
+                    },
+                    "type": "number-currency"
+                  },
+                  "displayName": "Spend"
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "w_t_impr",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "d_media_trend",
+                  "fields": [
+                    {
+                      "name": "measure(total_impressions)",
+                      "expression": "MEASURE(`total_impressions`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Total Impressions"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(total_impressions)",
+                  "format": {
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "places": 0,
+                      "type": "max"
+                    },
+                    "type": "number-plain"
+                  },
+                  "displayName": "Impressions"
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 0,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "w_t_clicks",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "d_media_trend",
+                  "fields": [
+                    {
+                      "name": "measure(total_clicks)",
+                      "expression": "MEASURE(`total_clicks`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Total Clicks"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(total_clicks)",
+                  "format": {
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "places": 0,
+                      "type": "max"
+                    },
+                    "type": "number-plain"
+                  },
+                  "displayName": "Clicks"
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 0,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "w_t_ctr",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "d_media_trend",
+                  "fields": [
+                    {
+                      "name": "measure(ctr)",
+                      "expression": "MEASURE(`ctr`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Blended CTR"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(ctr)",
+                  "format": {
+                    "decimalPlaces": {
+                      "places": 2,
+                      "type": "max"
+                    },
+                    "type": "number-percent"
+                  },
+                  "displayName": "CTR"
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 9,
+            "y": 0,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "w_t_spend_line",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "d_media_trend",
+                  "fields": [
+                    {
+                      "name": "channel",
+                      "expression": "`channel`"
+                    },
+                    {
+                      "name": "monthly(month)",
+                      "expression": "DATE_TRUNC(\"MONTH\", `month`)"
+                    },
+                    {
+                      "name": "measure(total_spend)",
+                      "expression": "MEASURE(`total_spend`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Monthly Media Spend by Channel"
+              },
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "monthly(month)",
+                  "displayName": "Month",
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(total_spend)",
+                  "format": {
+                    "abbreviation": "compact",
+                    "currencyCode": "USD",
+                    "decimalPlaces": {
+                      "places": 0,
+                      "type": "max"
+                    },
+                    "type": "number-currency"
+                  },
+                  "displayName": "Spend",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "channel",
+                  "displayName": "Channel",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 3,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "w_t_ctr_line",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "d_media_trend",
+                  "fields": [
+                    {
+                      "name": "channel",
+                      "expression": "`channel`"
+                    },
+                    {
+                      "name": "monthly(month)",
+                      "expression": "DATE_TRUNC(\"MONTH\", `month`)"
+                    },
+                    {
+                      "name": "measure(ctr)",
+                      "expression": "MEASURE(`ctr`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "CTR Trend by Channel"
+              },
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "monthly(month)",
+                  "displayName": "Month",
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(ctr)",
+                  "format": {
+                    "decimalPlaces": {
+                      "places": 2,
+                      "type": "max"
+                    },
+                    "type": "number-percent"
+                  },
+                  "displayName": "CTR",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "channel",
+                  "displayName": "Channel",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 3,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "w_t_mix_area",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "d_media_trend",
+                  "fields": [
+                    {
+                      "name": "channel",
+                      "expression": "`channel`"
+                    },
+                    {
+                      "name": "monthly(month)",
+                      "expression": "DATE_TRUNC(\"MONTH\", `month`)"
+                    },
+                    {
+                      "name": "measure(total_spend)",
+                      "expression": "MEASURE(`total_spend`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Channel Spend Mix Over Time"
+              },
+              "version": 3,
+              "mark": {
+                "layout": "percent-stack"
+              },
+              "widgetType": "area",
+              "encodings": {
+                "x": {
+                  "fieldName": "monthly(month)",
+                  "displayName": "Month",
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(total_spend)",
+                  "displayName": "Spend Share",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "channel",
+                  "displayName": "Channel",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 9,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "w_t_rev_line",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "d_conv_trend",
+                  "fields": [
+                    {
+                      "name": "monthly(conversion_date)",
+                      "expression": "DATE_TRUNC(\"MONTH\", `conversion_date`)"
+                    },
+                    {
+                      "name": "measure(total_revenue)",
+                      "expression": "MEASURE(`total_revenue`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Monthly Conversion Revenue"
+              },
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "monthly(conversion_date)",
+                  "displayName": "Month",
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(total_revenue)",
+                  "format": {
+                    "abbreviation": "compact",
+                    "currencyCode": "USD",
+                    "decimalPlaces": {
+                      "places": 0,
+                      "type": "max"
+                    },
+                    "type": "number-currency"
+                  },
+                  "displayName": "Revenue",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 15,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "w_t_cpc_line",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "d_media_trend",
+                  "fields": [
+                    {
+                      "name": "channel",
+                      "expression": "`channel`"
+                    },
+                    {
+                      "name": "monthly(month)",
+                      "expression": "DATE_TRUNC(\"MONTH\", `month`)"
+                    },
+                    {
+                      "name": "measure(cpc)",
+                      "expression": "MEASURE(`cpc`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "CPC Trend by Channel"
+              },
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "monthly(month)",
+                  "displayName": "Month",
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(cpc)",
+                  "format": {
+                    "abbreviation": "none",
+                    "currencyCode": "USD",
+                    "decimalPlaces": {
+                      "places": 2,
+                      "type": "max"
+                    },
+                    "type": "number-currency"
+                  },
+                  "displayName": "CPC",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "channel",
+                  "displayName": "Channel",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 9,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "w_t_orders_combo",
+            "queries": [
+              {
+                "name": "combo_primary_1",
+                "query": {
+                  "datasetName": "d_conv_trend",
+                  "fields": [
+                    {
+                      "name": "monthly(conversion_date)",
+                      "expression": "DATE_TRUNC(\"MONTH\", `conversion_date`)"
+                    },
+                    {
+                      "name": "measure(orders)",
+                      "expression": "MEASURE(`orders`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "combo_secondary_1",
+                "query": {
+                  "datasetName": "d_conv_trend",
+                  "fields": [
+                    {
+                      "name": "monthly(conversion_date)",
+                      "expression": "DATE_TRUNC(\"MONTH\", `conversion_date`)"
+                    },
+                    {
+                      "name": "measure(avg_order_value)",
+                      "expression": "MEASURE(`avg_order_value`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Monthly Orders & Average Order Value"
+              },
+              "version": 2,
+              "widgetType": "combo",
+              "encodings": {
+                "x": {
+                  "fieldName": "monthly(conversion_date)",
+                  "displayName": "Month",
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "primary": {
+                    "layers": [
+                      {
+                        "encodings": {
+                          "value": {
+                            "fieldName": "measure(orders)",
+                            "displayName": "Orders"
+                          }
+                        },
+                        "visual": "bar",
+                        "queryName": "combo_primary_1"
+                      }
+                    ],
+                    "scale": {
+                      "type": "quantitative"
+                    }
+                  },
+                  "secondary": {
+                    "layers": [
+                      {
+                        "encodings": {
+                          "value": {
+                            "fieldName": "measure(avg_order_value)",
+                            "displayName": "Avg Order Value"
+                          }
+                        },
+                        "visual": "line",
+                        "queryName": "combo_secondary_1"
+                      }
+                    ],
+                    "scale": {
+                      "type": "quantitative"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 15,
+            "width": 6,
+            "height": 6
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    },
+    {
+      "name": "p_journeys",
+      "displayName": "Journey & Touchpoint Analytics (214K rows)",
+      "layout": [
+        {
+          "widget": {
+            "name": "w_touch_log_table",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "d_touch_log",
+                  "fields": [
+                    {
+                      "name": "touchpoint_id",
+                      "expression": "`touchpoint_id`"
+                    },
+                    {
+                      "name": "user_id",
+                      "expression": "`user_id`"
+                    },
+                    {
+                      "name": "channel",
+                      "expression": "`channel`"
+                    },
+                    {
+                      "name": "campaign_id",
+                      "expression": "`campaign_id`"
+                    },
+                    {
+                      "name": "touch_date",
+                      "expression": "`touch_date`"
+                    },
+                    {
+                      "name": "cost",
+                      "expression": "`cost`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "User Journey Log (Raw)"
+              },
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "touchpoint_id"
+                  },
+                  {
+                    "fieldName": "user_id"
+                  },
+                  {
+                    "fieldName": "channel"
+                  },
+                  {
+                    "fieldName": "campaign_id"
+                  },
+                  {
+                    "fieldName": "touch_date"
+                  },
+                  {
+                    "fieldName": "cost"
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 12,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "w_touch_count",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "d_touchpoints",
+                  "fields": [
+                    {
+                      "name": "measure(touch_count)",
+                      "expression": "MEASURE(`touch_count`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Total Touchpoints"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(touch_count)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 7,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "w_distinct_users",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "d_touchpoints",
+                  "fields": [
+                    {
+                      "name": "measure(distinct_users)",
+                      "expression": "MEASURE(`distinct_users`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Distinct Users"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(distinct_users)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 7,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "w_distinct_campaigns",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "d_touchpoints",
+                  "fields": [
+                    {
+                      "name": "measure(distinct_campaigns)",
+                      "expression": "MEASURE(`distinct_campaigns`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Distinct Campaigns"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(distinct_campaigns)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 7,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "w_touch_cost",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "d_touchpoints",
+                  "fields": [
+                    {
+                      "name": "measure(total_cost)",
+                      "expression": "MEASURE(`total_cost`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Total Touchpoint Cost"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(total_cost)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 9,
+            "y": 7,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "w_journeys_trend",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "d_touchpoints",
+                  "fields": [
+                    {
+                      "name": "monthly(touch_date)",
+                      "expression": "DATE_TRUNC(\"MONTH\", `touch_date`)"
+                    },
+                    {
+                      "name": "measure(touch_count)",
+                      "expression": "MEASURE(`touch_count`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Journeys Over Time"
+              },
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "monthly(touch_date)",
+                  "displayName": "Month",
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(touch_count)",
+                  "displayName": "touch_count",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 10,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "w_journeys_by_channel",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "d_touchpoints",
+                  "fields": [
+                    {
+                      "name": "channel",
+                      "expression": "`channel`"
+                    },
+                    {
+                      "name": "measure(touch_count)",
+                      "expression": "MEASURE(`touch_count`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Journeys by Channel"
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "channel",
+                  "displayName": "channel",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(touch_count)",
+                  "displayName": "touch_count",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "channel",
+                  "displayName": "channel",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 10,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "w_cost_by_campaign",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "d_touchpoints",
+                  "fields": [
+                    {
+                      "name": "campaign_id",
+                      "expression": "`campaign_id`"
+                    },
+                    {
+                      "name": "measure(total_cost)",
+                      "expression": "MEASURE(`total_cost`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Cost by Campaign"
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "campaign_id",
+                  "displayName": "campaign_id",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(total_cost)",
+                  "displayName": "total_cost",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "campaign_id",
+                  "displayName": "campaign_id",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 16,
+            "width": 6,
+            "height": 6
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    },
+    {
+      "name": "p_touch_explorer",
+      "displayName": "Touchpoint Explorer",
+      "layout": [
+        {
+          "widget": {
+            "name": "wx_filter_channel",
+            "queries": [
+              {
+                "name": "q_channel_mv",
+                "query": {
+                  "datasetName": "d_touchpoints",
+                  "fields": [
+                    {
+                      "name": "channel",
+                      "expression": "`channel`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "q_channel_log",
+                "query": {
+                  "datasetName": "d_touch_log",
+                  "fields": [
+                    {
+                      "name": "channel",
+                      "expression": "`channel`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-single-select",
+              "frame": {
+                "showTitle": true,
+                "title": "Channel"
+              },
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "channel",
+                    "queryName": "q_channel_mv"
+                  },
+                  {
+                    "fieldName": "channel",
+                    "queryName": "q_channel_log"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 4,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "wx_filter_campaign",
+            "queries": [
+              {
+                "name": "q_campaign_mv",
+                "query": {
+                  "datasetName": "d_touchpoints",
+                  "fields": [
+                    {
+                      "name": "campaign_id",
+                      "expression": "`campaign_id`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "q_campaign_log",
+                "query": {
+                  "datasetName": "d_touch_log",
+                  "fields": [
+                    {
+                      "name": "campaign_id",
+                      "expression": "`campaign_id`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-multi-select",
+              "frame": {
+                "showTitle": true,
+                "title": "Campaign"
+              },
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "campaign_id",
+                    "queryName": "q_campaign_mv"
+                  },
+                  {
+                    "fieldName": "campaign_id",
+                    "queryName": "q_campaign_log"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 0,
+            "width": 4,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "wx_filter_date_range",
+            "queries": [
+              {
+                "name": "q_date_mv",
+                "query": {
+                  "datasetName": "d_touchpoints",
+                  "fields": [
+                    {
+                      "name": "touch_date",
+                      "expression": "`touch_date`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "q_date_log",
+                "query": {
+                  "datasetName": "d_touch_log",
+                  "fields": [
+                    {
+                      "name": "touch_date",
+                      "expression": "`touch_date`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-date-range-picker",
+              "frame": {
+                "showTitle": true,
+                "title": "Date Range"
+              },
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "touch_date",
+                    "queryName": "q_date_mv"
+                  },
+                  {
+                    "fieldName": "touch_date",
+                    "queryName": "q_date_log"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 8,
+            "y": 0,
+            "width": 4,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "wx_kpi_cost",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "d_touchpoints",
+                  "fields": [
+                    {
+                      "name": "measure(total_cost)",
+                      "expression": "MEASURE(`total_cost`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Total Touchpoint Cost"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(total_cost)",
+                  "format": {
+                    "type": "number-currency",
+                    "currencyCode": "USD",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 0
+                    }
+                  },
+                  "displayName": "Total Touchpoint Cost"
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "wx_kpi_touches",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "d_touchpoints",
+                  "fields": [
+                    {
+                      "name": "measure(touch_count)",
+                      "expression": "MEASURE(`touch_count`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Touchpoints"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(touch_count)",
+                  "format": {
+                    "type": "number-plain",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 0
+                    }
+                  },
+                  "displayName": "Touchpoints"
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 2,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "wx_kpi_users",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "d_touchpoints",
+                  "fields": [
+                    {
+                      "name": "measure(distinct_users)",
+                      "expression": "MEASURE(`distinct_users`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Distinct Users"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(distinct_users)",
+                  "format": {
+                    "type": "number-plain",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 0
+                    }
+                  },
+                  "displayName": "Distinct Users"
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 2,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "wx_kpi_campaigns",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "d_touchpoints",
+                  "fields": [
+                    {
+                      "name": "measure(distinct_campaigns)",
+                      "expression": "MEASURE(`distinct_campaigns`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Campaigns"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(distinct_campaigns)",
+                  "format": {
+                    "type": "number-plain",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 0
+                    }
+                  },
+                  "displayName": "Campaigns"
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 9,
+            "y": 2,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "wx_cost_by_channel",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "d_touchpoints",
+                  "fields": [
+                    {
+                      "name": "channel",
+                      "expression": "`channel`"
+                    },
+                    {
+                      "name": "measure(total_cost)",
+                      "expression": "MEASURE(`total_cost`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Cost by Channel"
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "channel",
+                  "displayName": "Channel",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "y-reversed"
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(total_cost)",
+                  "displayName": "Cost",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 5,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "wx_cost_over_time",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "d_touchpoints",
+                  "fields": [
+                    {
+                      "name": "daily(touch_date)",
+                      "expression": "DATE_TRUNC(\"DAY\", `touch_date`)"
+                    },
+                    {
+                      "name": "measure(total_cost)",
+                      "expression": "MEASURE(`total_cost`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Daily Cost over Time"
+              },
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "daily(touch_date)",
+                  "displayName": "Date",
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(total_cost)",
+                  "displayName": "Cost",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 5,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "wx_cost_by_campaign",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "d_touchpoints",
+                  "fields": [
+                    {
+                      "name": "campaign_id",
+                      "expression": "`campaign_id`"
+                    },
+                    {
+                      "name": "measure(total_cost)",
+                      "expression": "MEASURE(`total_cost`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Cost by Campaign"
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "campaign_id",
+                  "displayName": "Campaign",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "y-reversed"
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(total_cost)",
+                  "displayName": "Cost",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 11,
+            "width": 12,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "wx_explorer_log",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "d_touch_log",
+                  "fields": [
+                    {
+                      "name": "touchpoint_id",
+                      "expression": "`touchpoint_id`"
+                    },
+                    {
+                      "name": "user_id",
+                      "expression": "`user_id`"
+                    },
+                    {
+                      "name": "channel",
+                      "expression": "`channel`"
+                    },
+                    {
+                      "name": "campaign_id",
+                      "expression": "`campaign_id`"
+                    },
+                    {
+                      "name": "touch_date",
+                      "expression": "`touch_date`"
+                    },
+                    {
+                      "name": "cost",
+                      "expression": "`cost`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "User Journey Log (filterable)"
+              },
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "touchpoint_id",
+                    "displayName": "Touchpoint Id"
+                  },
+                  {
+                    "fieldName": "user_id",
+                    "displayName": "User Id"
+                  },
+                  {
+                    "fieldName": "channel",
+                    "displayName": "Channel"
+                  },
+                  {
+                    "fieldName": "campaign_id",
+                    "displayName": "Campaign Id"
+                  },
+                  {
+                    "fieldName": "touch_date",
+                    "displayName": "Touch Date"
+                  },
+                  {
+                    "fieldName": "cost",
+                    "displayName": "Cost"
+                  }
+                ]
+              },
+              "rowsPerPage": 25,
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 17,
+            "width": 12,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "wx_disclaimer",
+            "multilineTextboxSpec": {
+              "lines": [
+                "Consolidated dashboard: channel performance, Markov/Shapley attribution, A/B testing, media trends, and touchpoint exploration - merged from the Marketing Attribution & A-B Testing and Marketing Touchpoints dashboards.Simulated data for portfolio demonstration - not real business data."
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 24,
+            "width": 12,
+            "height": 1
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    }
+  ]
+}
